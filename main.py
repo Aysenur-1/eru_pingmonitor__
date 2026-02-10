@@ -17,8 +17,6 @@ import os
 import sys
 import socket
 
-# ---------------- UI THEME (Modern Dark) ----------------
-# This block only affects styling (colors, rounded controls). Core logic is unchanged.
 
 BG_COLOR = "#0E1117"
 PANEL_COLOR = "#121826"
@@ -61,11 +59,11 @@ def apply_ttk_dark_style(root):
     style.configure("TFrame", background=BG_COLOR)
     style.configure("TLabel", background=BG_COLOR, foreground=FG_COLOR)
 
-    # Scrollbar
+
     style.configure("Vertical.TScrollbar", background=BG_COLOR, troughcolor=BG_COLOR, bordercolor=BG_COLOR, arrowcolor=FG_COLOR)
     style.configure("Horizontal.TScrollbar", background=BG_COLOR, troughcolor=BG_COLOR, bordercolor=BG_COLOR, arrowcolor=FG_COLOR)
 
-    # Treeview (table)
+
     style.configure(
         "Treeview",
         background=PANEL_COLOR,
@@ -89,7 +87,7 @@ def apply_ttk_dark_style(root):
     )
     style.map("Treeview.Heading", background=[("active", "#25304A")])
 
-        # ===== EXCEL MAPPING COMBOBOX (Windows + macOS) =====
+
     style.configure(
         "ExcelMap.TCombobox",
         foreground="#000000",
@@ -129,7 +127,6 @@ def make_rounded_entry(parent, bg_image, *, font, inner_pad=10):
         font=font,
     )
 
-    # Place the entry on top of the image with padding.
     c.create_window(
         inner_pad,
         h // 2,
@@ -165,7 +162,7 @@ def style_rounded_button(btn, assets, *, wide=False):
         cursor="hand2"
     )
 
-    # Internal UI state
+
     btn._ui_imgs = (normal, hover, pressed, disabled)
     btn._ui_enabled = True
     btn._ui_pressed = False
@@ -174,7 +171,7 @@ def style_rounded_button(btn, assets, *, wide=False):
         try:
             btn.configure(image=img)
         except tk.TclError:
-            # widget may be destroyed during shutdown
+         
             return
 
     def ui_set_enabled(enabled: bool):
@@ -183,11 +180,10 @@ def style_rounded_button(btn, assets, *, wide=False):
             btn.configure(cursor="hand2", fg=FG_COLOR)
             _set_image(normal)
         else:
-            # keep the modern look (no default gray overlay)
             btn.configure(cursor="arrow", fg=MUTED_FG)
             _set_image(disabled)
 
-    btn.ui_set_enabled = ui_set_enabled  # attach helper
+    btn.ui_set_enabled = ui_set_enabled  
 
     def on_enter(_):
         if not btn._ui_enabled:
@@ -209,7 +205,7 @@ def style_rounded_button(btn, assets, *, wide=False):
         return "break"
 
     def on_release(event):
-        # Stop Tk's default button invoke; we'll invoke ourselves if enabled.
+       
         if not btn._ui_enabled:
             btn._ui_pressed = False
             _set_image(disabled)
@@ -217,7 +213,7 @@ def style_rounded_button(btn, assets, *, wide=False):
 
         btn._ui_pressed = False
 
-        # Only invoke if mouse is still inside the widget bounds
+      
         x, y = event.x, event.y
         if 0 <= x < btn.winfo_width() and 0 <= y < btn.winfo_height():
             _set_image(hover)
@@ -229,7 +225,11 @@ def style_rounded_button(btn, assets, *, wide=False):
             _set_image(normal)
         return "break"
 
-    # Bindings (break prevents old-school gray state behavior)
+
+    btn.bind("<Enter>", on_enter)
+    btn.bind("<Leave>", on_leave)
+    btn.bind("<ButtonPress-1>", on_press)
+    btn.bind("<ButtonRelease-1>", on_release)
     btn.bind("<Enter>", on_enter)
     btn.bind("<Leave>", on_leave)
     btn.bind("<ButtonPress-1>", on_press)
@@ -239,22 +239,9 @@ def style_rounded_button(btn, assets, *, wide=False):
 
 
 
-# ---------------- PLATFORM ----------------ge=hover)
-
-    btn.bind("<Enter>", on_enter)
-    btn.bind("<Leave>", on_leave)
-    btn.bind("<ButtonPress-1>", on_press)
-    btn.bind("<ButtonRelease-1>", on_release)
-
-
-
-
-
-# ---------------- PLATFORM ----------------
 IS_WINDOWS = platform.system().lower() == "windows"
 FONT_NAME = "Segoe UI" if IS_WINDOWS else "Helvetica"
 
-# ---------------- GLOBAL STATE ----------------
 CONFIG_FILE = "config.json"
 open_ports_found = []
 excel_path = None
@@ -279,7 +266,7 @@ COLUMN_WIDTHS = {
     "IP": 130,
     "Ping (ms)": 100,
     "Son Ping": 170,
-    "Device Name": 160,   # 👈 EKLE
+    "Device Name": 160, 
     "Model": 120,
     "MAC": 160,
     "Location": 140,
@@ -304,11 +291,11 @@ def update_column_headers():
     for col, field in COLUMN_TO_FIELD.items():
         text = col
 
-        # 🔍 Filtre aktif mi?
+    
         if active_filters.get(field):
             text += " 🔍"
 
-        # ⬆⬇ sıralama oku
+
         if col == current_sort_column:
             text += " ▼" if current_sort_reverse else " ▲"
         else:
@@ -333,7 +320,7 @@ def update_tree_item_for_ip(ip):
                     device.get("ip", ""),
                     latency_txt,
                     device.get("last_ping") or "-",
-                    device.get("name", ""),   # 👈 EKLE
+                    device.get("name", ""), 
                     device.get("model", ""),
                     device.get("mac", ""),
                     device.get("location", ""),
@@ -344,9 +331,9 @@ def update_tree_item_for_ip(ip):
             )
             return
 
-# ---------------- PING HELPERS ----------------
+
 def nslookup_command(target, dns_server=None):
-    # target = domain veya ip olabilir
+   
     if dns_server:
         return ["nslookup", target, dns_server]
     return ["nslookup", target]
@@ -372,12 +359,12 @@ def nslookup_worker(target, dns_server=None):
 def extract_ping_ms(text):
     text = text.lower()
 
-    # time=14.2 ms | time<1ms | time=1ms
+
     match = re.search(r"time[=<]?\s*([\d\.]+)\s*ms", text)
     if match:
         return float(match.group(1))
 
-    # bazı sistemlerde boşluk yok: time<1ms
+
     match = re.search(r"time[=<]?([\d\.]+)ms", text)
     if match:
         return float(match.group(1))
@@ -435,18 +422,16 @@ PRIORITY_PORTS = [
 ]
 
 SECONDARY_PORTS = [
-    # ===== File Transfer / Legacy =====
+    
     (20,  "FTP-DATA"),
     (21,  "FTP"),
-    (22,  "SSH"),           # priority'de var ama tekrar sorun değil
+    (22,  "SSH"),           
     (23,  "TELNET"),
     (69,  "TFTP"),
     (115, "SFTP"),
     (989, "FTPS-DATA"),
     (990, "FTPS"),
     (873, "RSYNC"),
-
-    # ===== Web / Proxy =====
     (80,   "HTTP"),
     (81,   "HTTP-ALT"),
     (443,  "HTTPS"),
@@ -457,14 +442,10 @@ SECONDARY_PORTS = [
     (8088, "HTTP-ALT"),
     (8443, "HTTPS-ALT"),
     (8888, "HTTP-ALT"),
-
-    # ===== DNS / DHCP / Time =====
     (53,   "DNS"),
     (67,   "DHCP-SRV"),
     (68,   "DHCP-CLI"),
     (123,  "NTP"),
-
-    # ===== Mail =====
     (25,   "SMTP"),
     (110,  "POP3"),
     (143,  "IMAP"),
@@ -472,8 +453,6 @@ SECONDARY_PORTS = [
     (587,  "SMTP-SUB"),
     (993,  "IMAPS"),
     (995,  "POP3S"),
-
-    # ===== Windows / AD / SMB =====
     (88,   "KERBEROS"),
     (135,  "RPC-EPMAP"),
     (137,  "NETBIOS-NS"),
@@ -485,8 +464,6 @@ SECONDARY_PORTS = [
     (636,  "LDAPS"),
     (3268, "GC-LDAP"),
     (3269, "GC-LDAPS"),
-
-    # ===== Remote Access =====
     (5900, "VNC"),
     (5901, "VNC-ALT"),
     (5938, "TeamViewer"),
@@ -494,18 +471,12 @@ SECONDARY_PORTS = [
     (22,   "SSH"),
     (2222, "SSH-ALT"),
     (5800, "VNC-WEB"),
-
-    # ===== Printing =====
     (515,  "LPD"),
     (631,  "IPP"),
-
-    # ===== Network Management =====
     (161,  "SNMP"),
     (162,  "SNMP-TRAP"),
     (514,  "SYSLOG"),
     (179,  "BGP"),
-
-    # ===== Databases =====
     (1433, "MSSQL"),
     (1434, "MSSQL-BROWSER"),
     (1521, "ORACLE"),
@@ -517,53 +488,36 @@ SECONDARY_PORTS = [
     (11211, "Memcached"),
     (9200, "Elastic"),
     (9300, "Elastic-Transport"),
-
-    # ===== Message Brokers / IoT =====
     (1883,  "MQTT"),
     (8883,  "MQTT-TLS"),
     (5672,  "AMQP"),
     (15672, "RabbitMQ-UI"),
     (9092,  "Kafka"),
     (9093,  "Kafka-SSL"),
-
-    # ===== VoIP =====
     (5060, "SIP"),
     (5061, "SIPS"),
     (1720, "H.323"),
-
-    # ===== VPN / Tunneling =====
     (500,  "IKE"),
     (1701, "L2TP"),
     (1723, "PPTP"),
     (4500, "IPSEC-NAT-T"),
     (1194, "OpenVPN"),
     (51820, "WireGuard"),
-
-    # ===== Virtualization / Remote Mgmt =====
     (902,  "VMware"),
     (903,  "VMware-ALT"),
     (9443, "vSphere-ALT"),
     (5985, "WinRM-HTTP"),
     (5986, "WinRM-HTTPS"),
-
-    # ===== DevOps / Containers =====
     (2375, "Docker"),
     (2376, "Docker-TLS"),
     (6443, "Kubernetes-API"),
-
-    # ===== Git / CI =====
     (9418, "GIT"),
-
-    # ===== Media / Streaming =====
     (554,  "RTSP"),
     (1935, "RTMP"),
-
-    # ===== Other Common =====
     (111,  "RPC"),
     (2048, "DLS-MON"),
     (6667, "IRC"),
 ]
-# ✅ FULL PORT SCAN (1-65535)
 ALL_PORTS = [(p, f"PORT-{p}") for p in range(1, 65536)]
 
 def check_port(ip, port, timeout=1.0):
@@ -575,7 +529,7 @@ def check_port(ip, port, timeout=1.0):
    
 def port_test_worker(ip, mode="fast"):
     global is_port_test_running, stop_port_test_flag, open_ports_found
-    open_ports_found = []   # ✅ her testte sıfırla
+    open_ports_found = []  
     """
     mode = "fast"  -> PRIORITY + SECONDARY
     mode = "full"  -> PRIORITY + ALL_PORTS
@@ -670,13 +624,10 @@ def bulk_ping_worker(devices_to_ping):
     ui_queue.put(("BULK_DONE", None, None))
 
 def device_matches_filters(device):
-    # 1️⃣ Checkbox filtreleri
     for field, selected_values in active_filters.items():
         if selected_values:
             if device.get(field) not in selected_values:
                 return False
-
-    # 2️⃣ Global arama
     if search_text:
         haystack = " ".join(
             str(device.get(k, "")).lower()
@@ -726,7 +677,6 @@ def ping_command(ip):
     return ["ping", "-t", ip] if IS_WINDOWS else ["ping", ip]
 
 def traceroute_command(ip):
-    # -d = DNS çözümleme kapalı (daha hızlı)
     if IS_WINDOWS:
         return ["tracert", "-d", ip]
     else:
@@ -745,7 +695,7 @@ def traceroute_worker(ip):
     )
 
     for line in proc.stdout:
-        # traceroute bitene kadar satır satır UI'ye gönder
+    
         ui_queue.put(("TRACE", ip, line))
 
     ui_queue.put(("TRACE_DONE", ip, None))
@@ -785,11 +735,10 @@ def save_config():
             indent=2
         )
 
-# ---------------- FILTER STATE ----------------
 FILTERABLE_FIELDS = {
     "device": "Cihaz",
     "ip": "IP",
-    "name": "Device Name",   # 👈 EKLE
+    "name": "Device Name",   
     "model": "Model",
     "mac": "MAC",
     "location": "Location",
@@ -799,20 +748,20 @@ FILTERABLE_FIELDS = {
 COLUMN_TO_FIELD = {
     "Cihaz": "device",
     "IP": "ip",
-    "Device Name": "name",   # 👈 EKLE
+    "Device Name": "name",  
     "Model": "model",
     "MAC": "mac",
     "Location": "location",
     "Unit": "unit",
     "Description": "description"
 }
-# 🔹 Treeview
+
 cols = (
     "Cihaz",
     "IP",
     "Ping (ms)",
     "Son Ping",
-    "Device Name",   # 👈 YENİ
+    "Device Name", 
     "Model",
     "MAC",
     "Location",
@@ -823,7 +772,6 @@ cols = (
 active_filters = {key: set() for key in FILTERABLE_FIELDS}
 search_text = ""
 
-# ---------------- PING LOOP ----------------
 def ping_loop(ip):
     global ping_process
 
@@ -847,7 +795,6 @@ def ping_loop(ip):
     except Exception:
         pass
 
-# ---------------- UI QUEUE ----------------
 def process_ui_queue():
     MAX_ITEMS_PER_TICK = 200
     count = 0
@@ -859,7 +806,7 @@ def process_ui_queue():
         item_type, ip, payload = item
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-        # 🔵 TEKLİ PING
+        
         if item_type == "SINGLE":
             line = payload
 
@@ -880,17 +827,17 @@ def process_ui_queue():
 
             save_devices(devices)
 
-        # 🟢 TOPLU PING
+    
         elif item_type == "BULK":
             global bulk_done
 
-            bulk_done += 1   # 🔥 BAŞARILI / BAŞARISIZ FARK ETMEZ
+            bulk_done += 1   
 
             bulk_status_label.config(
                 text=f"Toplu Ping: {bulk_done} / {bulk_total}"
             )
 
-            ms = payload  # None olabilir, sorun değil
+            ms = payload 
 
             for d in devices:
                 if d["ip"] == ip:
@@ -900,7 +847,7 @@ def process_ui_queue():
                     update_tree_item_for_ip(ip)
                     break
 
-                # 🧭 TRACEROUTE
+               
         elif item_type == "TRACE":
             line = payload
 
@@ -915,7 +862,7 @@ def process_ui_queue():
             output_box.see(tk.END)
             output_box.config(state=tk.DISABLED)
 
-                # 🔌 PORT TEST
+                
         elif item_type == "PORT_TEST_START":
             output_box.config(state=tk.NORMAL)
             output_box.insert(tk.END, f"\n--- Port Test Başladı: {ip} ---\n")
@@ -932,11 +879,11 @@ def process_ui_queue():
         elif item_type == "PORT_TEST_RESULT":
             port, name, ok, phase_name = payload
 
-            # sadece OPEN'ları kaydet
+       
             if ok:
                 open_ports_found.append((port, name))
 
-                # OPEN olunca ekrana da yaz (az satır -> UI donmaz)
+           
                 output_box.config(state=tk.NORMAL)
                 output_box.insert(tk.END, f"{port:<5} ({name}) -> OPEN ✅\n")
                 output_box.see(tk.END)
@@ -954,7 +901,7 @@ def process_ui_queue():
             bulk_status_label.config(text="")
             start_btn.config(text="▶ Başlat")
             bulk_status_label.config(text="")
-            # ✅ Port test bitti -> OPEN portları tek seferde yaz
+           
             output_box.config(state=tk.NORMAL)
             output_box.insert(tk.END, "\n=== OPEN PORTLAR ===\n")
 
@@ -984,7 +931,7 @@ def process_ui_queue():
                 text=f"Port Test: {done}/{total}  |  OPEN:{open_count}  CLOSED:{closed_count}"
             )        
 
-                # 🌐 NSLOOKUP
+                
         elif item_type == "NSLOOKUP_START":
             output_box.config(state=tk.NORMAL)
             output_box.insert(tk.END, f"\n--- NSLOOKUP Başladı: {ip} ---\n")
@@ -1003,7 +950,7 @@ def process_ui_queue():
             output_box.see(tk.END)
             output_box.config(state=tk.DISABLED)
 
-        # 🔴 TOPLU PING BİTTİ
+        
         elif item_type == "BULK_DONE":
             global is_bulk_running
 
@@ -1015,13 +962,13 @@ def process_ui_queue():
             bulk_status_label.config(
             text=f"Toplu Ping tamamlandı ({bulk_total} / {bulk_total})"
             )
-              # ⏱ 3 saniye sonra temizle
+      
             root.after(5000, lambda: bulk_status_label.config(text=""))
   
 
     root.after(30, process_ui_queue)
 
-# ---------------- ACTIONS ----------------
+
 def start_ping(event=None):
     global is_running, current_ip, ping_thread, started_from_entry
     bulk_status_label.config(text="")
@@ -1029,7 +976,7 @@ def start_ping(event=None):
     if not ip:
         return
 
-    # 🔴 BU SATIR KRİTİK
+   
     started_from_entry = True
 
     stop_ping()
@@ -1056,7 +1003,7 @@ def start_ping_from_menu():
 def start_traceroute_selected():
     global started_from_entry
 
-    # seçili cihaz yoksa entry'den IP al
+   
     sel = device_tree.selection()
     if sel:
         ip = device_tree.item(sel[0])["values"][1]
@@ -1067,19 +1014,18 @@ def start_traceroute_selected():
         messagebox.showwarning("Uyarı", "Traceroute için bir IP seçin veya girin.")
         return
 
-    # output'u temizle
+    
     output_box.config(state=tk.NORMAL)
     output_box.delete("1.0", tk.END)
     output_box.config(state=tk.DISABLED)
 
-    # ping çalışıyorsa durdur (aynı anda karışmasın)
     stop_ping()
 
-    # traceroute thread
+ 
     threading.Thread(target=traceroute_worker, args=(ip,), daemon=True).start()
 
 def start_port_test_selected(mode="fast"):
-    # seçili cihaz varsa oradan al
+   
     sel = device_tree.selection()
     if sel:
         ip = device_tree.item(sel[0])["values"][1]
@@ -1090,35 +1036,34 @@ def start_port_test_selected(mode="fast"):
         messagebox.showwarning("Uyarı", "Port testi için bir IP seçin veya girin.")
         return
 
-    # output'u temizle
+
     output_box.config(state=tk.NORMAL)
     output_box.delete("1.0", tk.END)
     output_box.config(state=tk.DISABLED)
 
-    # ping çalışıyorsa durdur
+   
     stop_ping()
 
     global is_running
     is_running = False
 
-    # Start butonu port test sırasında "Durdur" gibi dursun
     start_btn.config(text="⏹ Durdur")
     start_btn.ui_set_enabled(True)
 
-    # ✅ mode'u burada gönderiyoruz
+
     threading.Thread(target=port_test_worker, args=(ip, mode), daemon=True).start()
 
 def stop_port_test():
     global stop_port_test_flag, is_port_test_running
     stop_port_test_flag = True
 
-    # UI'yi anında toparla
+  
     start_btn.config(text="▶ Başlat")
     bulk_status_label.config(text="Port test durduruluyor...")
     root.after(2000, lambda: bulk_status_label.config(text=""))
 
 def start_nslookup_selected():
-    # seçili cihaz varsa IP'sini al
+    
     sel = device_tree.selection()
     if sel:
         target = device_tree.item(sel[0])["values"][1]
@@ -1144,7 +1089,7 @@ def stop_ping(event=None):
     is_running = False
     start_btn.config(text="▶ Başlat")
 
-    # Ping durdu, artık entry'yi otomatik doldurabiliriz
+   
     global started_from_entry
 
     if ping_process:
@@ -1153,7 +1098,7 @@ def stop_ping(event=None):
             try:
                 ping_process.wait(timeout=1)
             except Exception:
-                # Eğer terminate işe yaramadıysa zorla sonlandır
+                
                 try:
                     ping_process.kill()
                 except Exception:
@@ -1168,12 +1113,12 @@ def stop_ping(event=None):
 
 
 def toggle_ping():
-    # Port Test çalışıyorsa Durdur butonu onu iptal etsin
+    
     if is_port_test_running:
         stop_port_test()
         return
 
-    # normal ping toggle
+
     if is_running:
         stop_ping()
     else:
@@ -1190,10 +1135,10 @@ def refresh_from_excel():
         )
         return
 
-    # 1️⃣ Excel'den cihazları oku
+
     excel_devices = load_devices_from_excel(excel_path, excel_mapping)
 
-    # 2️⃣ Eski ping bilgilerini koru
+    
     new_devices = []
 
     for ex in excel_devices:
@@ -1210,11 +1155,11 @@ def refresh_from_excel():
 
         new_devices.append(ex)
 
-    # 3️⃣ RAM + JSON güncelle
+
     devices = new_devices
     save_devices(devices)
 
-    # 4️⃣ Listeyi yenile
+
     refresh_device_list(keep_selection=True)
 
 def open_mapping_window(excel_headers, on_done):
@@ -1224,8 +1169,8 @@ def open_mapping_window(excel_headers, on_done):
 )
     win = tk.Toplevel(root)
 
-    # 🔥 EXE + WINDOWS İÇİN ZORUNLU
-    win.withdraw()          # önce gizle
+   
+    win.withdraw()         
     win.transient(root)
     win.grab_set()
     win.lift()
@@ -1234,7 +1179,7 @@ def open_mapping_window(excel_headers, on_done):
     win.title("Excel Kolon Eşleştirme")
     win.geometry("520x500")
 
-    # 🔥 sonra göster
+ 
     win.deiconify()
 
     tk.Label(
@@ -1259,12 +1204,12 @@ def open_mapping_window(excel_headers, on_done):
             row,
             textvariable=var,
             values=[""] + REQUIRED_FIELDS,
-            state="normal",                 # ⬅️ readonly YOK
+            state="normal",              
             width=20,
-            style="ExcelMap.TCombobox"      # ⬅️ bizim stil
+            style="ExcelMap.TCombobox"      
         )
 
-        # yazı yazmayı kapat (readonly gibi davransın)
+  
         combo.bind("<Key>", lambda e: "break")
         combo.pack(side=tk.LEFT)
 
@@ -1306,7 +1251,7 @@ def select_excel_file():
     excel_path = path
     save_config()
 
-    # 🔴 DEBUG: buraya geliyor mu?
+   
     messagebox.showinfo("DEBUG", "Excel dosyası seçildi")
 
     try:
@@ -1336,7 +1281,7 @@ def select_excel_file():
     root.after(
         0,
         lambda: open_mapping_window(headers, on_mapping_done))
-# ---------------- DEVICE LIST ----------------
+
 def extend_selection(direction):
     items = device_tree.get_children()
     if not items:
@@ -1344,13 +1289,13 @@ def extend_selection(direction):
 
     sel = device_tree.selection()
 
-    # hiç seçim yoksa → ilk satırı seç
+ 
     if not sel:
         device_tree.selection_set(items[0])
         device_tree.focus(items[0])
         return "break"
 
-    # son seçili satır
+  
     last = sel[-1]
     index = items.index(last)
 
@@ -1360,7 +1305,7 @@ def extend_selection(direction):
 
     new_item = items[new_index]
 
-    # yeni satırı DAHİL ET
+
     device_tree.selection_add(new_item)
     device_tree.focus(new_item)
     device_tree.see(new_item)
@@ -1394,7 +1339,7 @@ def get_selected_devices():
 
 def on_tree_arrow(direction):
     move_selection(direction)
-    return "break"   # 🔴 EN KRİTİK SATIR
+    return "break" 
     
 def move_selection(direction):
     items = device_tree.get_children()
@@ -1418,7 +1363,7 @@ def move_selection(direction):
     def write_ip_from_selection():
         global started_from_entry
 
-        # 🔴 BİRDEN FAZLA SEÇİM VARSA HİÇBİR ŞEY YAPMA
+
         if len(device_tree.selection()) > 1:
             return
 
@@ -1433,7 +1378,7 @@ def get_paged_devices(filtered_devices):
     return filtered_devices[start:end]
 
 def refresh_device_list(keep_selection=False):
-    # mevcut seçimi hatırla
+   
     selected_ip = None
     if keep_selection:
         sel = device_tree.selection()
@@ -1457,7 +1402,7 @@ def refresh_device_list(keep_selection=False):
                 d.get("ip", ""),
                 latency_txt,
                 d.get("last_ping") or "-",
-                d.get("name", ""),     # 👈 DEVICE NAME
+                d.get("name", ""),    
                 d.get("model", ""),
                 d.get("mac", ""),
                 d.get("location", ""),
@@ -1467,7 +1412,7 @@ def refresh_device_list(keep_selection=False):
             tags=(d.get("status", "UNKNOWN"),)
         )
 
-    # aynı IP varsa onu tekrar seç
+    
     if selected_ip:
         for item in device_tree.get_children():
             if device_tree.item(item)["values"][1] == selected_ip:
@@ -1477,7 +1422,7 @@ def refresh_device_list(keep_selection=False):
                 write_ip_from_selection()
                 return
 
-    # yoksa ilk satırı seç
+
     items = device_tree.get_children()
     if items:
         device_tree.selection_set(items[0])
@@ -1505,7 +1450,7 @@ def write_ip_from_selection():
 
 def on_tree_select(event=None):
     global started_from_entry
-    started_from_entry = False   # 👈 kilidi burada açıyoruz
+    started_from_entry = False 
     write_ip_from_selection()
 
 def on_double_click(event):
@@ -1553,7 +1498,7 @@ def show_sort_menu(event, col):
 
 
 
-# ---------------- CONTEXT MENU ----------------
+
 def start_bulk_ping():
     global is_bulk_running, bulk_total, bulk_done
 
@@ -1567,7 +1512,7 @@ def start_bulk_ping():
     if is_bulk_running:
         return
 
-    # ✅ SADECE SEÇİLENLER
+
     devices_to_ping = get_selected_devices()
 
     if not devices_to_ping:
@@ -1610,7 +1555,7 @@ def start_bulk_ping_all_filtered():
     if is_bulk_running:
         return
 
-    # 🔴 SAYFAYA DEĞİL → TÜM FİLTRELİ CİHAZLAR
+
     filtered_devices = [
         d for d in devices
         if device_matches_filters(d)
@@ -1623,7 +1568,7 @@ def start_bulk_ping_all_filtered():
         )
         return
 
-    # 🔥 KRİTİK SATIRLAR (SENDEN EKSİK OLANLAR)
+  
     bulk_total = len(filtered_devices)
     bulk_done = 0
 
@@ -1633,7 +1578,7 @@ def start_bulk_ping_all_filtered():
 
     is_bulk_running = True
 
-    # 🔒 UI kilidi
+
     start_btn.ui_set_enabled(False)
     refresh_btn.ui_set_enabled(False)
     add_btn.ui_set_enabled(False)
@@ -1657,7 +1602,7 @@ def open_add_device_window():
         return
 
     win = tk.Toplevel(root)
-    win.transient(root)   # 🔴 KRİTİK
+    win.transient(root)
     win.grab_set()
     win.focus_force()
     win.title("Yeni Cihaz Ekle")
@@ -1713,11 +1658,11 @@ def open_add_device_window():
             "status": "UNKNOWN"
         }
 
-        # ✅ 1️⃣ Excel'e yaz
+       
         from device_loader import add_device_to_excel
         add_device_to_excel(new_device, excel_path, excel_mapping)
 
-        # ✅ 2️⃣ Excel'den TEKRAR OKU (tek gerçek kaynak)
+
         refresh_from_excel()
 
         win.destroy()
@@ -1745,7 +1690,7 @@ def show_device_details():
     win = tk.Toplevel(root)
     win.title("Cihaz Detayları")
     win.resizable(False, False)
-    win.grab_set()  # modal pencere
+    win.grab_set() 
 
     fields = [
         ("Device Name", device.get("name"), True),
@@ -1837,11 +1782,11 @@ def delete_selected_device():
     if not answer:
         return
 
-    # 1️⃣ Excel’den sil
+
     from device_loader import delete_device_from_excel
     delete_device_from_excel(ip, excel_path, excel_mapping)
 
-    # 2️⃣ Excel’den yeniden yükle
+ 
     refresh_from_excel()
 
 
@@ -1852,12 +1797,12 @@ def open_filter_window(field):
     win.resizable(False, False)
     win.grab_set()
 
-    # ================== ARAMA ==================
+
     search_var = tk.StringVar()
     search_entry = tk.Entry(win, textvariable=search_var)
     search_entry.pack(fill=tk.X, padx=10, pady=(10, 5))
 
-    # ================== ÜST BUTONLAR ==================
+
     top_btns = tk.Frame(win)
     top_btns.pack(fill=tk.X, padx=10, pady=5)
 
@@ -1870,7 +1815,7 @@ def open_filter_window(field):
     tk.Button(top_btns, text="☑️ Tümünü Seç", command=lambda: select_all()).pack(side=tk.LEFT)
     tk.Button(top_btns, text="❌ Temizle", command=lambda: clear_all()).pack(side=tk.LEFT, padx=5)
 
-    # ================== SCROLLABLE ALAN ==================
+   
     list_container = tk.Frame(win)
     list_container.pack(fill=tk.BOTH, expand=True, padx=10)
 
@@ -1885,20 +1830,20 @@ def open_filter_window(field):
     scroll_frame = tk.Frame(canvas)
     window_id = canvas.create_window((0, 0), window=scroll_frame, anchor="nw")
 
-    # ✅ Canvas genişliğini iç frame'e uydur
+
     def _resize_canvas(event):
         canvas.itemconfig(window_id, width=event.width)
 
     canvas.bind("<Configure>", _resize_canvas)
 
-    # ✅ scrollregion + scrollbar thumb güncelle
+
     def _update_scrollregion(event=None):
         canvas.configure(scrollregion=canvas.bbox("all"))
         scrollbar.set(*canvas.yview())
 
     scroll_frame.bind("<Configure>", _update_scrollregion)
 
-    # ✅ Windows mousewheel scroll (Checkbox üstünde bile çalışır)
+ 
     def _on_mousewheel(event):
         if not canvas.winfo_exists():
             return "break"
@@ -1910,10 +1855,10 @@ def open_filter_window(field):
         canvas.yview_scroll(-delta, "units")
         return "break"
 
-    # 🔥 Mousewheel'i pencereye bağla ki her yerde çalışsın
+
     win.bind_all("<MouseWheel>", _on_mousewheel)
 
-    # pencere kapanınca bind_all temizle (yoksa tüm uygulama etkilenir)
+
     def _cleanup_bindings():
         try:
             win.unbind_all("<MouseWheel>")
@@ -1922,7 +1867,6 @@ def open_filter_window(field):
 
     win.protocol("WM_DELETE_WINDOW", lambda: ( _cleanup_bindings(), win.destroy() ))
 
-    # ================== ALT OK BUTONU ==================
     bottom = tk.Frame(win)
     bottom.pack(fill=tk.X, pady=10)
 
@@ -1942,7 +1886,7 @@ def open_filter_window(field):
 
     tk.Button(bottom, text="OK", width=10, command=apply_filters).pack(side=tk.RIGHT, padx=10)
 
-    # ================== VERİLER ==================
+    
     def ip_key(ip):
         try:
             return tuple(int(p) for p in ip.split("."))
@@ -1957,7 +1901,7 @@ def open_filter_window(field):
     checkbuttons = {}
 
     def render_list():
-        # eski checkboxları sil
+
         for chk in checkbuttons.values():
             chk.destroy()
 
@@ -1994,18 +1938,18 @@ def open_filter_window(field):
 def clear_all_filters():
     global current_page
 
-    # 1️⃣ tüm filtre setlerini boşalt
+   
     for field in active_filters:
         active_filters[field].clear()
 
-    # 2️⃣ kolon başlıklarını eski haline döndür
+ 
     for col in COLUMN_TO_FIELD:
         device_tree.heading(col, text=f"{col} ▼")
 
-    # 3️⃣ sayfayı başa al
+  
     current_page = 1
 
-    # 4️⃣ listeyi yenile
+
     refresh_device_list()
     update_column_headers()
 
@@ -2045,22 +1989,22 @@ def show_column_menu(event, col):
     menu.grab_release()
 
 def show_context_menu(event):
-    # Sağ tık yapılan satırı bul
+
     row_id = device_tree.identify_row(event.y)
 
     if not row_id:
         return
 
-    # Eğer o satır zaten seçiliyse -> HİÇBİR ŞEY YAPMA
+
     if row_id not in device_tree.selection():
-        # değilse sadece o satırı seç (tekli senaryo)
+  
         device_tree.selection_set(row_id)
         device_tree.focus(row_id)
         write_ip_from_selection()
 
     context_menu.tk_popup(event.x_root, event.y_root)
 
-# ---------------- UI ----------------
+
 root = tk.Tk()
 root.title("Ping Monitor")
 root.iconbitmap(resource_path(os.path.join("assets", "app.ico")))
@@ -2068,15 +2012,14 @@ root.geometry("1100x650")
 root.minsize(1100, 650)
 root.configure(bg=BG_COLOR)
 
-# Modern UI assets (rounded controls + background)
 _ui_assets = load_ui_assets()
 
-# ---------------- BACKGROUND ----------------
+
 bg_photo = _ui_assets["bg"]
 bg_label = tk.Label(root, image=bg_photo, bg=BG_COLOR, bd=0, highlightthickness=0)
 bg_label.place(x=0, y=0, relwidth=1, relheight=1)
 
-# ---------------- TTK DARK STYLE (Treeview/Scrollbars) ----------------
+
 style = apply_ttk_dark_style(root)
 style.configure("Treeview", font=(FONT_NAME, 11))
 style.configure("Treeview.Heading", font=(FONT_NAME, 11, "bold"))
@@ -2135,7 +2078,6 @@ top_controls = [
 main = tk.PanedWindow(root, orient=tk.HORIZONTAL, bg=BG_COLOR, bd=0, sashwidth=6, sashrelief='flat')
 main.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
 
-# ✅ OUTPUT BOX container (scrollbar + text)
 output_container = tk.Frame(main, bg=BG_COLOR)
 main.add(output_container)
 
@@ -2162,20 +2104,19 @@ right = tk.Frame(main, bg=BG_COLOR)
 main.add(right)
 
 
-# 🔹 Treeview + Scrollbar için container
+
 tree_container = tk.Frame(right, bg=BG_COLOR)
 tree_container.pack(fill=tk.BOTH, expand=True)
 
 
-# 🔹 Dikey scrollbar
 tree_scroll = ttk.Scrollbar(tree_container, orient=tk.VERTICAL)
 tree_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
-# 🔹 Yatay scrollbar (DİKKAT: burada device_tree YOK)
+
 tree_scroll_x = ttk.Scrollbar(tree_container, orient=tk.HORIZONTAL)
 tree_scroll_x.pack(side=tk.BOTTOM, fill=tk.X)
 
-# 🔹 Treeview
+
 
 device_tree = ttk.Treeview(
     tree_container,
@@ -2199,7 +2140,6 @@ def on_heading_click(event):
     show_column_menu(event, col_name)
     return "break"  
 
-# 🔑 Treeview başlıklarını TANIMLA
 for c in cols:
     device_tree.heading(c, text=c)
     device_tree.column(c, width=COLUMN_WIDTHS[c], anchor="w")
@@ -2210,11 +2150,11 @@ for c in cols:
     else:
         device_tree.heading(c, text=c)
 
-# 🔹 Scrollbar ↔ Treeview bağlantısı
+
 tree_scroll.config(command=device_tree.yview)
 tree_scroll_x.config(command=device_tree.xview)
 
-# 🔹 Column genişlikleri
+
 for c in cols:
     device_tree.column(
         c,
@@ -2228,14 +2168,14 @@ device_tree.update_idletasks()
 
 bulk_status_label = tk.Label(right, text="", font=(FONT_NAME, 10), bg=BG_COLOR, fg=MUTED_FG)
 bulk_status_label.pack(fill=tk.X, padx=10, pady=(0, 5))
-# ---------------- PAGINATION UI ----------------
+
 pagination = tk.Frame(right, bg=BG_COLOR)
 pagination.pack(fill=tk.X, pady=5)
 
 page_label = tk.Label(pagination, text="Sayfa 1 / 1", bg=BG_COLOR, fg=FG_COLOR)
 page_label.pack(side=tk.LEFT, padx=10)
 
-# ---------------- FOOTER / SIGNATURE ----------------
+
 footer = tk.Frame(right, bg=BG_COLOR)
 footer.pack(fill=tk.X, side=tk.BOTTOM, padx=8, pady=4)
 
@@ -2244,7 +2184,7 @@ signature_label = tk.Label(
     text="Anur",
     font=(FONT_NAME, 9),
     bg=BG_COLOR,
-    fg="#7f8c8d"   # gri – göz yormaz
+    fg="#7f8c8d"   
 )
 signature_label.pack(side=tk.RIGHT)
 
@@ -2273,7 +2213,7 @@ next_btn = tk.Button(pagination, text="Sonraki ▶", command=next_page)
 style_rounded_button(next_btn, _ui_assets, wide=False)
 next_btn.pack(side=tk.LEFT, padx=(0, 6))
 
-# BINDINGS
+
 device_tree.bind("<Button-1>", on_heading_click)
 device_tree.bind("<<TreeviewSelect>>", on_tree_select)
 device_tree.bind("<Double-1>", on_double_click)
@@ -2284,14 +2224,14 @@ device_tree.bind("<Shift-Down>", lambda e: extend_selection(1))
 device_tree.bind("<Control-Up>", lambda e: extend_selection(-1))
 device_tree.bind("<Control-Down>", lambda e: extend_selection(1))
 device_tree.bind("<Control-a>", select_all_rows)
-device_tree.bind("<Command-a>", select_all_rows)  # macOS için
+device_tree.bind("<Command-a>", select_all_rows)  
 
 def on_mousewheel(event):
     device_tree.yview_scroll(int(-1*(event.delta/120)), "units")
 
-device_tree.bind("<MouseWheel>", on_mousewheel)        # Windows
-device_tree.bind("<Button-4>", lambda e: device_tree.yview_scroll(-1, "units"))  # Mac
-device_tree.bind("<Button-5>", lambda e: device_tree.yview_scroll(1, "units"))   # Mac
+device_tree.bind("<MouseWheel>", on_mousewheel)    
+device_tree.bind("<Button-4>", lambda e: device_tree.yview_scroll(-1, "units"))  
+device_tree.bind("<Button-5>", lambda e: device_tree.yview_scroll(1, "units"))   
 
 
 device_tree.bind("<Button-3>", show_context_menu)
@@ -2325,7 +2265,7 @@ root.bind("<Escape>", stop_ping)
 root.bind("<Left>", lambda e: move_focus_horizontal(-1))
 root.bind("<Right>", lambda e: move_focus_horizontal(1))
 
-# RENKLER
+
 device_tree.tag_configure("UNKNOWN", foreground="#7f8c8d")
 device_tree.tag_configure("FAST", foreground="#1e8449")
 device_tree.tag_configure("NORMAL", foreground="#27ae60")
@@ -2333,7 +2273,7 @@ device_tree.tag_configure("SLOW", foreground="#b7950b")
 device_tree.tag_configure("VERY_SLOW", foreground="#ca6f1e")
 device_tree.tag_configure("DOWN", foreground="#c0392b")
 
-# CONTEXT MENU
+
 context_menu = tk.Menu(root, tearoff=0)
 context_menu.add_separator()
 context_menu.add_command(
@@ -2364,7 +2304,7 @@ context_menu.add_command(
 )
 context_menu.add_separator()
 
-# 🔴 YENİ EKLENEN
+
 context_menu.add_command(label="📝 Cihaz Detayları", command=show_device_details)
 
 context_menu.add_separator()
@@ -2377,7 +2317,7 @@ context_menu.add_command(
     command=clear_all_filters
 )
 
-# ---------------- START ----------------
+
 load_config()
 
 devices = []
