@@ -39,7 +39,7 @@ def load_devices_from_excel(path, mapping):
         raise ValueError("Excel kolon eşleştirmesi yok (mapping boş)")
     devices = []
 
-        # 1️⃣ SADECE XLSX İÇİN PANDAS
+
     if path.lower().endswith(".xlsx"):
         try:
             import pandas as pd
@@ -56,7 +56,6 @@ def load_devices_from_excel(path, mapping):
         except Exception:
             pass   # xlsx ama pandas yoksa openpyxl'e düş
 
-    # 2️⃣ FALLBACK → OPENPYXL
 
     wb = open_excel(path)
     ws = wb.active
@@ -153,5 +152,6 @@ def delete_device_from_excel(ip, excel_path, excel_mapping):
         if str(cell_value).strip() == ip:
             ws.delete_rows(row)
             break
+
 
     wb.save(excel_path)
